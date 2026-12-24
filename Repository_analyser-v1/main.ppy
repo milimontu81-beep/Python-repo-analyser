@@ -1,2 +1,153 @@
+import sqlite3
+connection=sqlite3.connect("github.db")
+cursor=connection.cursor()
+#create a table to store github repository analyser data
+cursor.execute("""CREATE TABLE IF NOT EXISTS repository(username  TEXT NOT NULL PRIMARY KEY,userid INTEGER NOT NULL,repository_list TEXT NOT NULL,total_repositories INTEGER NOT NULL,total_stars INTEGER NOT NULL,largest_repository TEXT NOT NULL,least_repository TEXT NOT NULL,most_stared_repository TEXT NOT NULL,least_stared_repository TEXT NOT NULL,largest_star_size_ratio TEXT NOT NULL,lowest_star_size_ratio TEXT NOT NULL)""")
+def insertdata(repos):
+    #create a dictionary to store the star-size ratio with its name
+       repository_list=[] 
+       rating_ratio={}
+#to store the stars counts with its repository name
+       repository_stars_dict={}
+#to store the size with its repository name
+       repository_size_dict={}
+       total_repositories=0
+       total_stars=0
+       for repo in repos:
+             username=repo["username"]
+             userid=repo["userid"]
+             repository_list.append(repo["name"])
+             if repo["name"]:
+                 total_repositories+=1
+             total_stars+=repo["stargazers_count"]
+       cursor.execute(f"""CREATE TABLE IF NOT EXISTS{username}(repository_name TEXT NOT NULL,size INTEGER NOT NULL,stars INTEGER NOT NULL,star_size_ratio INTEGER NOT NULL ,language TEXT NOT NULL)""")
+       for repo in repos:
+            repo_name=repo["name"]
+            size=repo["size"]
+ #store repository size with name as dictionary
+             repository_size_dict[repo_name]=size
+            stars=repo["stargazers_count"]
+#store star_count with repository name as dictionary
+             repository_stars_dict[repo_name]=stars
+            star_size_ratio=stars/size
+#store star_size_ratio with the repository name
+             rating_ratio[repo_name]=star_size_ratio
+            language=repo["language"]
+            cursor.execute(f"""INSERT INTO {username}(repository_name,size,stars,star_size_ratio,language)  VALUES(?,?,?,?,?)""",(repo_name,size,stars,star_size_ratio,language))
+        maximum_stars=max(repository_stars_dict,key=repository_stars_dict.get)
+        minimum_stars=min(repository_stars_dict,key=repository_stars_dict.get)  
+        maximum_size=max(repository_size_dict,key=repository_size_dict.get)
+        minimum_size=min(repository_size_dict,key=repository_size_dict.get)
+       largest_repo=f"{maximum_size} :{repository_size_dict[maximum_size]} KB"
+       smallest_repo=f"{minimum_size} :{repository_size_dict[minimum_size]} KB"
+       most_stared_repo=f"{maximum_stars} :{repository_stars_dict[maximum_stars]} star"
+       least_stared_repo=f"{minimum_stars} :{repository_stars_dict[minimum_stars]} star"
+       maximum_star_size_ratio=max(rating_ratio,key=repository_stars_dict.get)
+        minimum_star_size_ratio=min(rating_ratio,key=repository_stars_dict.get)
+       largest_star_size_ratio_repo=f"{maximum_star_size_ratio}:{rating_ratio[maximum_star_size_ratio]}"
+       least_star_size_ratio_repo=f"{minimum_star_size_ratio}:{rating_ratio[minimum_star_size_ratio]}"
+       repository_list=json.dumps(repository_list)
+       cursor.execute("""INSERT INTO repository(username ,userid,repository_list,total_repositories,total_stars,largest_repository,least_repository,most_stared_repository,least_stared_repository,largest_star_size_ratio,lowest_star_size_ratio)    VALUES(?,?,?,?,?,?,?,?,?,?,?) """,(username,userid,repository_list,total_repositories,total_stars,largest_repo,smallest_repo,most_stared_repo,least_stared_repo,largest_star_size_ratio_repo,least_star_size_ratio_repo))
+def getdata(user_name):
+    repository_data=cursor.execute(f"""SELECT repository_name,size,stars,star_size_ratio,language FROM {user_name} """).fetchall()
+    repository_list=cursor.execute(f"""SELECT repository_list FROM repository WHERE username=?""",(user_name,)).fetchall()
+    total_repositories=cursor.execute(f"""SELECT total_repositories FROM repository WHERE username=?""",(user_name,)).fetchall()
+    total_stars=cursor.execute(f"""SELECT total_stars FROM repository WHERE username=?""",(user_name,)).fetchall()
+    largest_repository=cursor.execute(f"""SELECT largest_repository FROM repository WHERE username=?""",(user_name,)).fetchall()
+    least_repository=cursor.execute(f"""SELECT least_repository FROM repository WHERE username=?""",(user_name,)).fetchall()
+    most_stared_repository=cursor.execute(f"""SELECT most_stared_repository FROM repository WHERE username=?""",(user_name,)).fetchall()
+    least_stared_repository=cursor.execute(f"""SELECT least_stared_repository FROM repository WHERE username=?""",(user_name,)).fetchall()
+    largest_star_size_ratio=cursor.execute(f"""SELECT largest_star_size_ratio FROM repository WHERE username=?""",(user_name,)).fetchall()
+    lowest_star_size_ratio=cursor.execute(f"""SELECT lowest_star_size_ratio FROM repository WHERE username=?""",(user_name,)).fetchall()
+def display_user(repository_data,repository_list,total_repositories,total_stars,largest_repository,least_repository,most_stared_repository,least_stared_repository,largest_star_size_ratio,lowest_star_size_ratio):
+    print("==REPOSITORY DETAILS==")
+    if len(repository_list)==0:
+      print("no repository found in this GitHub profile ")
+    else:
+#show repository name, language, star,size
+      for repo in repository_data:
+        print("Name:", repo[0])
+        print("size:",repo[1],"KB")
+        print("Stars:", repo[2])
+        print("Language:", repo["3"])
+        repo_lower=repo[0].lower()
+        repository_list.append(repo_lower)
+        print("-"*25)
+#github summary
+      print("====GITHUB SUMMARY REPORT====")
+#show the total number of repository 
+      print("Total repositories:",total_repositories)
+#show number of repository in each language 
+      print(f"{i} repositories:{language_counts[i]}")
+#show total stars or rating of the profile 
+      print("Total stars:",total_stars)
+#show all the largest size repository 
+      print("Largest repository:",largest_repository)
+#show all the smallest size repository
+      print("Least repository:",least_repository)
+#show all the most stared repository 
+       print("Most-stared repository:",most_stared_repository)
+#show all the lowest stared repository 
+        print("Least-stared repository:",least_stared_repository)
+#find the maximum star-size ratio
+        print(f"Largest star-size ratio:",largest_star_size_ratio)
+#show all the smallest star-size ratio repository 
+        print(f"Lowest star-size ratio:",lowest_star_size_ratio)
+        print("==FILTER REPOSITORY==")
+        while True:         
+          repo_name=input("Enter the repository name:").strip()
+          if repo_name.lower()=="exit":
+            break
+          elif repo_name.lower() in repository_list:
+           for  repo in repos:
+             if repo_name.lower()==repo["name"].lower():
+              print("Name:",repo["name"])
+              print("Language:",repo["language"])
+              print("Stars:",repo["stargazers_count"])
+              print("size:",repo["size"],"KB")
+              print("-" * 25)
+              break
+          else:
+              print("repository not found.") 
 
+#guthub repository analyser
+print("==WELLCOME TO GITHUB REPOSITORY ANALYSER==")
+#take userinput
+username = input("Enter the GitHub username:").strip()
+#github url
+url = f"https://api.github.com/users/{username}/repos"
+#handle error
+try:
+    all_repos = []
+
+    page=1
+    while True:
+      response = requests.get(
+          url,
+          params={"per_page": 10, "page": page},
+          timeout=10
+      )
+      response.raise_for_status()
+
+      repos = response.json()
+      if not repos:
+        break
+      else:  
+        all_repos.extend(repos)
+        page+=1
+
+    repos = all_repos
+    repository_list=[]
+    cursor.execute(f"""CREATE TABLE IF NOT EXISTS{repos["username"]}(repository_name TEXT NOT NULL,size INTEGER NOT NULL,stars INTEGER NOT NULL,star_size_ratio INTEGER NOT NULL ,language TEXT NOT NULL)""")
+ #handle http error
+except requests.exceptions.Timeout:
+    print("Request Timed out.please try again.")
+except requests.exceptions.HTTPError as e:
+    if response.status_code==404:
+      print("GitHub username not found.")
+    else:
+      print("Httprror:", e)
+#handle requestexception error
+except requests.exceptions.RequestException as e:
+    print("Request failed:", e)
       
